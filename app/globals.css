@@ -1,21 +1,27 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-funnel-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-funnel-display), var(--font-funnel-sans), sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme {
-  /* From blueberrymarketing.co: blue and lime. From aimarketinglabs.com: ember and coal. */
-  --color-blue: #0445af;
-  --color-blue-deep: #03337f;
-  --color-lime: #e3ff75;
-  --color-ember: #f3681d;
-  --color-coal: #0a0400;
-  --color-ink: #0c1a38;
-  --color-slate: #465272;
-  --color-mist: #eef3fc;
-  --color-line: #cfdaf0;
+  --color-teal: #122428;
+  --color-green: #1c3f39;
+  --color-green-light: #2c5f56;
+  --color-indigo: #343352;
+  --color-body: #6d6d6d;
+  --color-mint: #ebf8f2;
+  /* Mint accents that stay readable on the dark teal sections. */
+  --color-mint-deep: #a9dcc6;
+  --color-line: #d5e5de;
+  --color-edge: #7d918b;
+  --animate-rise: rise 0.6s ease-out both;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(18px);
+  }
 }
 
 @utility wrap {
@@ -29,30 +35,81 @@
 }
 
 @utility section {
-  padding-block: 4.5rem;
-  scroll-margin-top: 4.5rem;
+  padding-block: 3.5rem;
+  scroll-margin-top: 4rem;
   @media (width >= 64rem) {
-    padding-block: 7rem;
+    padding-block: 5rem;
   }
 }
 
-@utility h2 {
-  font-family: var(--font-display);
+@utility mint-fade {
+  background: linear-gradient(to bottom, var(--color-mint), white);
+}
+
+@utility h1 {
   font-weight: 700;
-  font-size: clamp(1.875rem, 1.3rem + 2.2vw, 3rem);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.25rem, 1.5rem + 3.3vw, 4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
   text-wrap: balance;
+}
+
+@utility h2 {
+  font-weight: 700;
+  font-size: clamp(1.75rem, 1.35rem + 1.7vw, 2.625rem);
+  line-height: 1.16;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+@utility h3 {
+  font-weight: 600;
+  font-size: 1.3125rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+@utility btn {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 0.875rem 1.5rem;
+  text-align: center;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: background-color 0.2s, color 0.2s, translate 0.2s, box-shadow 0.2s;
+  &:hover:not(:disabled) {
+    translate: 0 -2px;
+    box-shadow: 0 8px 18px -8px rgb(18 36 40 / 0.45);
+  }
+}
+
+@utility btn-green {
+  background: var(--color-green);
+  color: white;
+  &:hover:not(:disabled) {
+    background: var(--color-green-light);
+  }
+}
+
+@utility btn-white {
+  background: white;
+  color: var(--color-green);
+  &:hover:not(:disabled) {
+    background: var(--color-mint);
+  }
 }
 
 @utility field {
   width: 100%;
-  border: 1.5px solid #7787ad;
-  border-radius: 0.75rem;
+  border: 1.5px solid var(--color-edge);
+  border-radius: 4px;
   background: white;
-  color: var(--color-ink);
-  padding: 0.8rem 1rem;
-  font-size: 1.0625rem;
+  color: var(--color-teal);
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  &:hover {
+    border-color: var(--color-green);
+  }
 }
 
 @layer base {
@@ -61,17 +118,24 @@
   }
   body {
     background: white;
-    color: var(--color-ink);
+    color: var(--color-body);
     font-family: var(--font-sans);
-    font-size: 1.0625rem;
-    line-height: 1.6;
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+  h1,
+  h2,
+  h3,
+  legend,
+  label {
+    color: var(--color-teal);
   }
   button:not(:disabled) {
     cursor: pointer;
   }
-  /* Two rings, so focus shows on white, blue and near-black backgrounds alike. */
+  /* Dark ring plus white halo, so focus shows on white, mint and dark teal alike. */
   :focus-visible {
-    outline: 3px solid var(--color-ink);
+    outline: 3px solid var(--color-teal);
     outline-offset: 2px;
     box-shadow: 0 0 0 2px white, 0 0 0 7px white;
   }
@@ -81,6 +145,7 @@
     }
     * {
       transition: none !important;
+      animation: none !important;
     }
   }
 }

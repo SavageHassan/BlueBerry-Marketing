@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Funnel_Display, Funnel_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import Footer from "@/components/footer";
 import GoogleAnalytics from "@/components/google-analytics";
 import Header from "@/components/header";
+import { MotionProvider } from "@/components/motion";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const display = Funnel_Display({ subsets: ["latin"], variable: "--font-funnel-display" });
-const sans = Funnel_Sans({ subsets: ["latin"], variable: "--font-funnel-sans" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -15,21 +15,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#0c1a38" };
+export const viewport: Viewport = { themeColor: "#122428" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`} data-scroll-behavior="smooth">
+    <html lang="en" className={jakarta.variable} data-scroll-behavior="smooth">
       <body className="antialiased">
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-ink">
+        <noscript>
+          <style>{"[data-reveal]{opacity:1!important;transform:none!important}"}</style>
+        </noscript>
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-teal">
           Skip to content
         </a>
-        <p className="bg-ink px-4 py-1.5 text-center text-sm text-white">
+        <p className="bg-teal px-4 py-1.5 text-center text-sm text-white">
           Concept preview prepared for {SITE_NAME}
         </p>
         <Header />
         <main id="main" tabIndex={-1} className="outline-none">
-          {children}
+          <MotionProvider>{children}</MotionProvider>
         </main>
         <Footer />
         <GoogleAnalytics />

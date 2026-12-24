@@ -18,7 +18,7 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-5">
+    <form onSubmit={submit} className="grid gap-5 rounded-lg border border-line bg-white p-6 shadow-[0_24px_60px_-34px_rgb(18_36_40/0.4)] sm:p-9">
       <div>
         <label htmlFor="c-name" className="mb-2 block font-semibold">Name</label>
         <input id="c-name" name="name" required maxLength={120} autoComplete="name" className="field" />
@@ -34,7 +34,7 @@ export default function ContactForm() {
       <p role="alert" className="font-semibold text-[#b3261e] empty:hidden">
         {state === "error" && "Your message did not go through. Check your details and try again."}
       </p>
-      <button disabled={state === "busy"} className="justify-self-start rounded-full bg-blue px-8 py-3.5 font-semibold text-white transition-colors hover:bg-blue-deep">
+      <button disabled={state === "busy"} className="btn btn-green justify-self-start">
         {state === "busy" ? "Sending" : "Send message"}
       </button>
     </form>

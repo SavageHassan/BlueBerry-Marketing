@@ -1,6 +1,5 @@
 "use client";
 
-import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
 import * as m from "framer-motion/m";
 import { useEffect, useRef, useState } from "react";
 import AuditResult from "./audit-result";
@@ -8,35 +7,65 @@ import { track } from "@/lib/analytics";
 import { BUDGETS, CHANNELS, COMPANY_SIZES, GOALS, TIMELINES, type Tier } from "@/lib/audit-options";
 import { sendLead } from "@/lib/send-lead";
 
-type Step = { name: string; question: string; hint?: string; optional?: boolean } & (
-  | { kind: "text"; type?: string; inputMode?: "url"; autoComplete?: string; max: number; pattern?: string; patternHint?: string }
+type Field = { name: string; label: string; optional?: boolean; hint?: string } & (
+  | { kind: "text"; type?: "email" | "tel"; inputMode?: "url"; autoComplete?: string; max: number; pattern?: string; invalid?: string }
   | { kind: "long"; max: number }
-  | { kind: "one" | "many"; options: readonly string[] }
-  | { kind: "consent"; label: string }
+  | { kind: "one"; options: readonly string[] }
+  | { kind: "many"; options: readonly string[] }
+  | { kind: "consent" }
 );
 
+/** A step with one field uses the field's label as its heading, so it needs no title. */
+type Step = { id: string; title?: string; fields: Field[] };
+
 const STEPS: Step[] = [
-  { name: "companyName", question: "What is your company called?", kind: "text", autoComplete: "organization", max: 120 },
-  { name: "website", question: "What is your website?", hint: "For example, yourcompany.com", kind: "text", inputMode: "url", autoComplete: "url", max: 300, pattern: "\\s*(https?://)?([a-zA-Z0-9]([a-zA-Z0-9\\-]*[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}([\\/?#:]\\S*)?\\s*", patternHint: "Enter a web address like yourcompany.com" },
-  { name: "industry", question: "What industry are you in?", kind: "text", max: 120 },
-  { name: "companySize", question: "How big is your company?", kind: "one", options: Object.keys(COMPANY_SIZES) },
-  { name: "budget", question: "What is your monthly marketing budget?", hint: "A rough range is fine.", kind: "one", options: Object.keys(BUDGETS) },
-  { name: "goal", question: "What is your main goal?", kind: "one", options: GOALS },
-  { name: "channels", question: "Which channels do you use today?", hint: "Choose all that apply.", kind: "many", options: CHANNELS },
-  { name: "challenge", question: "What is your biggest marketing challenge?", kind: "long", max: 1000 },
-  { name: "timeline", question: "When would you like to start?", kind: "one", options: Object.keys(TIMELINES) },
-  { name: "name", question: "What is your name?", kind: "text", autoComplete: "name", max: 120 },
-  { name: "email", question: "What is your work email?", hint: "We will send your audit here.", kind: "text", type: "email", autoComplete: "email", max: 254 },
-  { name: "phone", question: "What is your phone number?", hint: "Optional. Leave it blank to skip.", optional: true, kind: "text", type: "tel", autoComplete: "tel", max: 40, pattern: "[\\d\\s\\(\\)+.\\-]*", patternHint: "Use only numbers, spaces and + ( ) . -" },
-  { name: "consent", question: "Can we follow up with you?", hint: "Optional. You will get your audit either way.", optional: true, kind: "consent", label: "Yes, BlueBerry Marketing can follow up with me by email and SMS. I can opt out at any time." },
+  { id: "goal", fields: [{ name: "goal", label: "What is your main goal?", kind: "one", options: GOALS }] },
+  {
+    id: "company",
+    title: "Tell us about your company",
+    fields: [
+      { name: "companyName", label: "Company name", kind: "text", autoComplete: "organization", max: 120 },
+      { name: "website", label: "Website", hint: "For example, yourcompany.com", kind: "text", inputMode: "url", autoComplete: "url", max: 300, pattern: "\\s*(https?://)?([a-zA-Z0-9]([a-zA-Z0-9\\-]*[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}([\\/?#:]\\S*)?\\s*", invalid: "Enter a web address like yourcompany.com" },
+    ],
+  },
+  {
+    id: "business",
+    title: "What kind of business is it?",
+    fields: [
+      { name: "industry", label: "Industry", kind: "text", max: 120 },
+      { name: "companySize", label: "Company size", kind: "one", options: Object.keys(COMPANY_SIZES) },
+    ],
+  },
+  {
+    id: "budget_timeline",
+    title: "Budget and timing",
+    fields: [
+      { name: "budget", label: "Monthly marketing budget", kind: "one", options: Object.keys(BUDGETS) },
+      { name: "timeline", label: "When would you like to start?", kind: "one", options: Object.keys(TIMELINES) },
+    ],
+  },
+  { id: "channels", fields: [{ name: "channels", label: "Which channels do you use today?", hint: "Choose all that apply.", kind: "many", options: CHANNELS }] },
+  { id: "challenge", fields: [{ name: "challenge", label: "What is your biggest marketing challenge?", kind: "long", max: 1000 }] },
+  {
+    id: "contact",
+    title: "Where should we send your audit?",
+    fields: [
+      { name: "name", label: "Name", kind: "text", autoComplete: "name", max: 120 },
+      { name: "email", label: "Work email", kind: "text", type: "email", autoComplete: "email", max: 254, invalid: "Enter an email address like name@company.com" },
+      { name: "phone", label: "Phone (optional)", optional: true, kind: "text", type: "tel", autoComplete: "tel", max: 40, pattern: "[\\d\\s\\(\\)+.\\-]*", invalid: "Use only numbers, spaces and + ( ) . -" },
+      { name: "consent", label: "BlueBerry Marketing can follow up with me by email and SMS. I can opt out at any time. This is optional, and you will get your audit either way.", optional: true, kind: "consent" },
+    ],
+  },
 ];
 
-type Answers = Record<string, string | string[] | boolean>;
+type Value = string | string[] | boolean;
 
 export default function AuditFunnel({ goal }: { goal?: string }) {
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Answers>({ channels: [], phone: "", consent: false, ...(goal && { goal }) });
-  const [error, setError] = useState("");
+  // The homepage goal card answers step 1, so those visitors start on step 2.
+  const [step, setStep] = useState(goal ? 1 : 0);
+  const [answers, setAnswers] = useState<Record<string, Value>>({ channels: [], phone: "", consent: false, ...(goal && { goal }) });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [sendError, setSendError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tier, setTier] = useState<Tier | null>(null);
   const [moved, setMoved] = useState(false);
@@ -44,52 +73,57 @@ export default function AuditFunnel({ goal }: { goal?: string }) {
   const formRef = useRef<HTMLFormElement>(null);
 
   const s = STEPS[step];
-  const value = answers[s.name] ?? "";
   const last = step === STEPS.length - 1;
 
-  // Move keyboard and screen reader users to each new question, but not on first load.
+  // Move keyboard and screen reader users to each new step, but not on first load.
   useEffect(() => {
     if (!moved) return;
     const form = formRef.current;
-    (form?.querySelector<HTMLElement>("input:checked") ?? form?.querySelector<HTMLElement>("input, textarea"))?.focus();
+    (form?.querySelector<HTMLElement>("[aria-invalid=true], input:checked") ?? form?.querySelector<HTMLElement>("input, textarea"))?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }, [step, moved]);
 
-  function answer(v: string | string[] | boolean) {
-    setError("");
-    setAnswers((a) => ({ ...a, [s.name]: v }));
+  function answer(name: string, v: Value) {
+    setErrors((e) => ({ ...e, [name]: "" }));
+    setAnswers((a) => ({ ...a, [name]: v }));
   }
 
-  function goTo(n: number) {
-    setError("");
+  function goTo(n: number, errs: Record<string, string> = {}) {
+    setErrors(errs);
+    setSendError("");
     setMoved(true);
     setStep(n);
   }
 
-  function problem(): string {
-    if (s.kind === "many") return (value as string[]).length ? "" : "Choose at least one option.";
-    if (s.kind === "consent") return "";
-    if (!s.optional && !String(value).trim()) return s.kind === "one" ? "Choose one option." : "Please fill this in to continue.";
-    const input = formRef.current?.querySelector<HTMLInputElement>("input, textarea");
-    if (s.kind === "text" && input && !input.validity.valid)
-      return s.patternHint ?? "Enter an email address like name@company.com";
+  function problem(f: Field): string {
+    const v = answers[f.name] ?? "";
+    if (f.kind === "consent") return "";
+    if (f.kind === "many") return (v as string[]).length ? "" : "Choose at least one option.";
+    if (!f.optional && !String(v).trim()) return f.kind === "one" ? "Choose one option." : "Please fill this in.";
+    const input = formRef.current?.elements.namedItem(f.name);
+    if (f.kind === "text" && input instanceof HTMLInputElement && !input.validity.valid) return f.invalid ?? "Please check this.";
     return "";
   }
 
   async function next(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
-    const issue = problem();
-    if (issue) {
-      setError(issue);
-      formRef.current?.querySelector<HTMLElement>("input, textarea")?.focus();
+    const found = Object.fromEntries(s.fields.map((f) => [f.name, problem(f)]));
+    const firstBad = s.fields.find((f) => found[f.name]);
+    setErrors(found);
+    setSendError("");
+    if (firstBad) {
+      formRef.current?.querySelector<HTMLElement>(`[name="${firstBad.name}"]`)?.focus();
       return;
     }
+
     if (!started.current) {
       started.current = true;
       track("audit_start");
+      if (goal) track("audit_step_complete", { step: 1, step_name: STEPS[0].id });
     }
     if (!last) {
-      track("audit_step_complete", { step: step + 1, step_name: s.name });
+      track("audit_step_complete", { step: step + 1, step_name: s.id });
       return goTo(step + 1);
     }
 
@@ -97,134 +131,144 @@ export default function AuditFunnel({ goal }: { goal?: string }) {
     const res = await sendLead({ form: "audit", ...answers });
     setBusy(false);
     if (res.ok && res.tier) {
-      track("audit_step_complete", { step: step + 1, step_name: s.name });
+      track("audit_step_complete", { step: step + 1, step_name: s.id });
       track("audit_submit", { lead_tier: res.tier });
       setTier(res.tier);
       return;
     }
-    // If the server rejected one answer, take the visitor back to that question.
-    const bad = STEPS.findIndex((x) => !res.ok && res.fields?.includes(x.name));
-    if (bad >= 0) goTo(bad);
-    setError(bad >= 0 ? "Please check this answer." : "We could not send your answers. They are still here, so please try again.");
+    // If the server rejected an answer, take the visitor back to that step.
+    const rejected = res.ok ? [] : (res.fields ?? []);
+    const bad = STEPS.findIndex((x) => x.fields.some((f) => rejected.includes(f.name)));
+    if (bad >= 0) goTo(bad, Object.fromEntries(rejected.map((n) => [n, "Please check this answer."])));
+    else setSendError("We could not send your answers. They are still here, so please try again.");
   }
 
   if (tier) return <AuditResult tier={tier} name={String(answers.name).trim()} email={String(answers.email).trim()} />;
 
-  const describedBy = [s.hint && "hint", error && "error"].filter(Boolean).join(" ") || undefined;
-  const option = "flex cursor-pointer items-center gap-4 rounded-xl border-[1.5px] border-[#7787ad] bg-white px-5 py-3.5 text-lg transition-colors hover:border-blue has-checked:border-blue has-checked:bg-mist has-checked:font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink";
-  const box = "size-5 shrink-0 accent-blue focus-visible:shadow-none focus-visible:outline-none";
+  return (
+    <div className="mint-fade">
+      <div className="wrap max-w-3xl py-8 md:py-14">
+        <h1 className="font-semibold text-green">Free Marketing Growth Audit</h1>
+        <div className="mt-3 flex items-center gap-4">
+          <div
+            role="progressbar"
+            aria-label="Audit progress"
+            aria-valuemin={1}
+            aria-valuemax={STEPS.length}
+            aria-valuenow={step + 1}
+            aria-valuetext={`Step ${step + 1} of ${STEPS.length}`}
+            className="h-2 flex-1 overflow-hidden rounded-full bg-line"
+          >
+            <div className="h-full rounded-full bg-green transition-[width] duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+          </div>
+          <p className="text-sm font-medium tabular-nums text-teal">Step {step + 1} of {STEPS.length}</p>
+        </div>
+
+        <form ref={formRef} onSubmit={next} noValidate className="mt-7 rounded-lg border border-line bg-white p-5 shadow-[0_24px_60px_-34px_rgb(18_36_40/0.4)] sm:p-9">
+          <m.div
+            key={s.id}
+            role="group"
+            aria-labelledby={s.title && "step-title"}
+            initial={moved ? { opacity: 0, x: 20 } : false}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            className="grid gap-6"
+          >
+            {s.title && <h2 id="step-title" className="h2">{s.title}</h2>}
+            {s.fields.map((f) => (
+              <FieldInput key={f.name} field={f} solo={!s.title} value={answers[f.name] ?? ""} error={errors[f.name]} onChange={(v) => answer(f.name, v)} />
+            ))}
+          </m.div>
+
+          <p role="alert" className="mt-5 font-semibold text-[#b3261e] empty:hidden">{sendError}</p>
+
+          <div className="mt-7 flex items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => goTo(step - 1)}
+              disabled={step === 0 || busy}
+              className="btn text-green ring-[1.5px] ring-inset ring-green hover:bg-mint disabled:invisible"
+            >
+              Back
+            </button>
+            <button disabled={busy} className="btn btn-green min-w-32">
+              {busy ? "Sending" : last ? "Get my audit" : "Next"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function FieldInput({ field: f, solo, value, error, onChange }: { field: Field; solo: boolean; value: Value; error?: string; onChange: (v: Value) => void }) {
+  const heading = solo ? "h2" : "font-semibold";
+  const describedBy = [f.hint && `${f.name}-hint`, error && `${f.name}-error`].filter(Boolean).join(" ") || undefined;
+  const shared = { id: f.name, name: f.name, "aria-invalid": !!error, "aria-describedby": describedBy };
+  const hint = f.hint && <p id={`${f.name}-hint`} className={solo ? "mt-2 text-lg" : "text-sm"}>{f.hint}</p>;
+  const message = <p id={`${f.name}-error`} role="alert" className="mt-2 font-semibold text-[#b3261e] empty:hidden">{error}</p>;
+  const option =
+    "flex cursor-pointer items-center gap-3 rounded border-[1.5px] border-edge bg-white px-4 py-2.5 font-medium transition-colors hover:border-green hover:bg-mint has-checked:border-green has-checked:bg-mint has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal";
+  const box = "size-5 shrink-0 accent-green focus-visible:shadow-none focus-visible:outline-none";
+
+  if (f.kind === "consent")
+    return (
+      <label className={`${option} items-start text-sm`}>
+        <input {...shared} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} className={`${box} mt-0.5`} />
+        {f.label}
+      </label>
+    );
+
+  if (f.kind === "one" || f.kind === "many") {
+    const many = f.kind === "many";
+    return (
+      <fieldset aria-describedby={describedBy}>
+        <legend className={heading}>{f.label}</legend>
+        {hint}
+        <div className={`grid gap-2.5 sm:grid-cols-2 ${solo ? "mt-6" : "mt-2.5"}`}>
+          {f.options.map((o) => (
+            <label key={o} className={option}>
+              <input
+                type={many ? "checkbox" : "radio"}
+                name={f.name}
+                value={o}
+                checked={many ? (value as string[]).includes(o) : value === o}
+                onChange={() => onChange(many ? toggle(value as string[], o) : o)}
+                className={box}
+              />
+              {o}
+            </label>
+          ))}
+        </div>
+        {message}
+      </fieldset>
+    );
+  }
 
   return (
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">
-        <div className="wrap max-w-3xl py-10 md:py-16">
-          <h1 className="font-display text-xl font-bold text-blue">Free Marketing Growth Audit</h1>
-          <div className="mt-5 flex items-center gap-4">
-            <div
-              role="progressbar"
-              aria-label="Audit progress"
-              aria-valuemin={1}
-              aria-valuemax={STEPS.length}
-              aria-valuenow={step + 1}
-              className="h-2 flex-1 overflow-hidden rounded-full bg-line"
-            >
-              <div className="h-full rounded-full bg-blue transition-[width] duration-300" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
-            </div>
-            <p className="text-base tabular-nums text-slate">
-              {step + 1} of {STEPS.length}
-            </p>
-          </div>
-
-          <form ref={formRef} onSubmit={next} noValidate className="mt-10 md:mt-14">
-            <m.div key={step} initial={moved ? { opacity: 0, x: 20 } : false} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25, ease: "easeOut" }}>
-              <fieldset aria-describedby={describedBy}>
-                <legend className="h2">
-                  {s.kind === "text" || s.kind === "long" ? <label htmlFor={s.name}>{s.question}</label> : s.question}
-                </legend>
-                {s.hint && <p id="hint" className="mt-3 text-lg text-slate">{s.hint}</p>}
-
-                <div className="mt-7">
-                  {s.kind === "text" && (
-                    <input
-                      id={s.name}
-                      name={s.name}
-                      type={s.type ?? "text"}
-                      inputMode={s.inputMode}
-                      autoComplete={s.autoComplete}
-                      pattern={s.pattern}
-                      maxLength={s.max}
-                      required={!s.optional}
-                      value={String(value)}
-                      onChange={(e) => answer(e.target.value)}
-                      aria-invalid={!!error}
-                      aria-describedby={describedBy}
-                      className="field text-xl"
-                    />
-                  )}
-                  {s.kind === "long" && (
-                    <textarea
-                      id={s.name}
-                      name={s.name}
-                      rows={5}
-                      maxLength={s.max}
-                      required
-                      value={String(value)}
-                      onChange={(e) => answer(e.target.value)}
-                      aria-invalid={!!error}
-                      aria-describedby={describedBy}
-                      className="field text-lg"
-                    />
-                  )}
-                  {(s.kind === "one" || s.kind === "many") && (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      {s.options.map((o) => {
-                        const many = s.kind === "many";
-                        const picked = many ? (value as string[]).includes(o) : value === o;
-                        return (
-                          <label key={o} className={option}>
-                            <input
-                              type={many ? "checkbox" : "radio"}
-                              name={s.name}
-                              value={o}
-                              checked={picked}
-                              onChange={() => answer(many ? toggle(value as string[], o) : o)}
-                              className={box}
-                            />
-                            {o}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {s.kind === "consent" && (
-                    <label className={`${option} items-start`}>
-                      <input type="checkbox" name={s.name} checked={value === true} onChange={(e) => answer(e.target.checked)} className={`${box} mt-1`} />
-                      {s.label}
-                    </label>
-                  )}
-                </div>
-              </fieldset>
-            </m.div>
-
-            <p id="error" role="alert" className="mt-4 min-h-7 font-semibold text-[#b3261e]">{error}</p>
-
-            <div className="mt-4 flex items-center justify-between gap-4">
-              <button
-                type="button"
-                onClick={() => goTo(step - 1)}
-                disabled={step === 0 || busy}
-                className="rounded-full border-[1.5px] border-blue px-7 py-3.5 font-semibold text-blue transition-colors hover:bg-mist disabled:invisible"
-              >
-                Back
-              </button>
-              <button disabled={busy} className="rounded-full bg-blue px-9 py-3.5 font-semibold text-white transition-colors hover:bg-blue-deep">
-                {busy ? "Sending" : last ? "Get my audit" : "Next"}
-              </button>
-            </div>
-          </form>
-        </div>
-      </MotionConfig>
-    </LazyMotion>
+    <div>
+      <label htmlFor={f.name} className={`${heading} block`}>{f.label}</label>
+      {hint}
+      <div className={solo ? "mt-6" : "mt-2"}>
+        {f.kind === "long" ? (
+          <textarea {...shared} rows={5} maxLength={f.max} required value={String(value)} onChange={(e) => onChange(e.target.value)} className="field" />
+        ) : (
+          <input
+            {...shared}
+            type={f.type ?? "text"}
+            inputMode={f.inputMode}
+            autoComplete={f.autoComplete}
+            pattern={f.pattern}
+            maxLength={f.max}
+            required={!f.optional}
+            value={String(value)}
+            onChange={(e) => onChange(e.target.value)}
+            className="field"
+          />
+        )}
+      </div>
+      {message}
+    </div>
   );
 }
 

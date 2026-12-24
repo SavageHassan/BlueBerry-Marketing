@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import Copy from "./copy";
+import Icon from "./icon";
 import NewsletterForm from "./newsletter-form";
 import type { Tier } from "@/lib/audit-options";
 
@@ -20,45 +20,56 @@ export default function AuditResult({ tier, name, email }: { tier: Tier; name: s
   }, []);
 
   return (
-    <div className="wrap max-w-4xl py-12 md:py-20" data-tier={tier}>
+    <div className="mint-fade" data-tier={tier}>
+     <div className="wrap max-w-4xl py-10 md:py-16">
+      <span className="mb-6 grid size-14 place-items-center rounded-full bg-green text-white">
+        <Icon name="check" className="size-7" />
+      </span>
       <h1 ref={heading} tabIndex={-1} className="h2 break-words outline-none">
         Thank you, {name}. Your answers are in.
       </h1>
-      <h2 className="mt-10 font-display text-2xl font-bold">What happens next</h2>
-      <ol className="mt-4 grid list-decimal gap-2 pl-6 text-lg text-slate marker:font-semibold marker:text-blue">
+      <h2 className="h3 mt-8">What happens next</h2>
+      <ol className="mt-4 grid list-decimal gap-2 pl-6 text-lg marker:font-semibold marker:text-green">
         {NEXT[tier].map((t) => <li key={t}>{t}</li>)}
       </ol>
-      <p className="mt-4 text-lg text-slate">
-        <Copy>[Client to confirm how quickly audits are returned]</Copy>
-      </p>
 
       {tier === "hot" && (
-        <section className="mt-12">
-          <h2 className="font-display text-2xl font-bold">Book your audit call</h2>
-          <div className="mt-5 grid min-h-80 place-items-center rounded-2xl border-2 border-dashed border-[#7787ad] bg-mist p-8 text-center text-xl font-semibold">
-            AI Marketing Labs booking calendar
+        <section className="mt-10">
+          <h2 className="text-2xl font-bold tracking-tight">Book your audit call</h2>
+          {/* Replace this panel with the AI Marketing Labs calendar embed. */}
+          <div className="mt-5 grid overflow-hidden rounded-lg border border-line bg-white shadow-[0_24px_60px_-34px_rgb(18_36_40/0.4)] md:grid-cols-[1fr_1.3fr]">
+            <div className="bg-teal p-7 text-white">
+              <Icon name="calendar" className="size-9 text-mint-deep" />
+              <h3 className="h3 mt-4 text-white">AI Marketing Labs booking calendar</h3>
+              <p className="mt-2 text-white/85">Available times will open here, so you can choose one that suits you.</p>
+            </div>
+            <div aria-hidden className="grid grid-cols-7 content-center gap-2 p-7">
+              {Array.from({ length: 28 }, (_, i) => (
+                <span key={i} className={`aspect-square rounded ${i % 7 > 4 ? "bg-mint/60" : "bg-line"}`} />
+              ))}
+            </div>
           </div>
         </section>
       )}
 
       {tier === "warm" && (
-        <section className="mt-12 rounded-2xl bg-mist p-7 md:p-9">
-          <h2 className="font-display text-2xl font-bold">While you wait</h2>
-          <p className="mt-2 text-lg text-slate">See how we use ghostwriting and video to bring in leads on LinkedIn.</p>
-          <Link href="/services/linkedin-lead-generation" className="mt-6 inline-block rounded-full bg-blue px-6 py-3.5 font-semibold text-white transition-colors hover:bg-blue-deep">
+        <section className="mt-10 rounded-lg border border-line bg-white p-7 md:p-9">
+          <h2 className="text-2xl font-bold tracking-tight">While you wait</h2>
+          <p className="mt-2 text-lg">See how we use ghostwriting and video to bring in leads on LinkedIn.</p>
+          <Link href="/services/linkedin-lead-generation" className="btn btn-green mt-6">
             See LinkedIn Lead Generation
           </Link>
         </section>
       )}
 
       {tier === "nurture" && (
-        <section className="mt-12 rounded-2xl bg-blue p-7 text-white md:p-9">
-          <h2 className="font-display text-2xl font-bold">Keep learning in the meantime</h2>
+        <section className="mt-10 rounded-lg bg-green p-7 text-white md:p-9">
+          <h2 className="text-2xl font-bold tracking-tight text-white">Keep learning in the meantime</h2>
           <p className="mb-6 mt-2 text-lg">Get marketing ideas for founders and small teams by email.</p>
           <NewsletterForm defaultEmail={email} />
-          <p className="mt-4"><Copy>[Client guides and resources links here]</Copy></p>
         </section>
       )}
+     </div>
     </div>
   );
 }

@@ -22,12 +22,12 @@ export default function NewsletterForm({ defaultEmail = "" }: { defaultEmail?: s
 
   return (
     <form onSubmit={submit} className="max-w-md">
-      <label htmlFor={id} className="mb-2 block font-semibold">
+      <label htmlFor={id} className="mb-2 block font-semibold text-white">
         Email address
       </label>
       <div className="flex flex-col gap-3 sm:flex-row">
         <input id={id} name="email" type="email" required maxLength={254} autoComplete="email" defaultValue={defaultEmail} className="field" />
-        <button disabled={state === "busy"} className="rounded-full bg-lime px-6 py-3 font-semibold text-ink transition-colors hover:bg-white">
+        <button disabled={state === "busy"} className="btn btn-white">
           {state === "busy" ? "Sending" : "Subscribe"}
         </button>
       </div>

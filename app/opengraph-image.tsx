@@ -7,10 +7,10 @@ export const contentType = "image/png";
 export default function OpengraphImage() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#0445af", color: "white", padding: 72 }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#122428", color: "white", padding: 72 }}>
         <div style={{ fontSize: 40 }}>BlueBerry Marketing</div>
         <div style={{ fontSize: 84, lineHeight: 1.05, letterSpacing: -2 }}>AI-powered marketing that brings in qualified leads</div>
-        <div style={{ fontSize: 30, color: "#e3ff75" }}>Concept preview prepared for BlueBerry Marketing</div>
+        <div style={{ fontSize: 30, color: "#a9dcc6" }}>Concept preview prepared for BlueBerry Marketing</div>
       </div>
     ),
     size,

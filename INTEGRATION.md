@@ -74,8 +74,8 @@ Points are set in `lib/audit-options.ts`.
 
 **Consent:** send nurture emails or any SMS only when `fields.consent` is `true` (and `phone` is filled in for SMS). When it is `false`, send only the audit the person asked for. Have the client's legal adviser approve the consent wording.
 
-**Booking:** replace the "AI Marketing Labs booking calendar" box in `components/audit-result.tsx` with the calendar embed.
+**Booking:** replace the "AI Marketing Labs booking calendar" panel in `components/audit-result.tsx` with the calendar embed.
 
 ## Analytics
 
-Set `NEXT_PUBLIC_GA_ID` and redeploy. Events: `audit_start`, `audit_step_complete`, `audit_submit`, `newsletter_signup`, `cta_click`. No names or emails are sent. The only visitor data sent is the hot, warm or nurture tier and the goal picked in the homepage hero. Mark `audit_submit` and `newsletter_signup` as key events in GA4. Add a cookie consent banner first if the client needs one.
+Set `NEXT_PUBLIC_GA_ID` and redeploy. Events: `audit_start`, `audit_step_complete` (steps 1 to 7), `audit_submit`, `newsletter_signup`, `cta_click`. Visitors who pick a goal on the homepage start on step 2, and step 1 is recorded as complete for them. No names or emails are sent. The only visitor data sent is the hot, warm or nurture tier and the goal picked in the homepage hero. Mark `audit_submit` and `newsletter_signup` as key events in GA4. Add a cookie consent banner first if the client needs one.
