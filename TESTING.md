@@ -1,6 +1,6 @@
 # Testing
 
-Tested 24 and 25 December 2026 in Chrome, on a local production build and then on https://blueberry-marketing-concept.vercel.app. The test-webhook checks were run locally only.
+Tested 25 December 2026 in Chrome, on a local production build and on https://blueberry-marketing-concept.vercel.app. The test-webhook checks were run locally only.
 
 ## Checked
 
@@ -8,33 +8,29 @@ Tested 24 and 25 December 2026 in Chrome, on a local production build and then o
 | --- | --- |
 | Production build, TypeScript and ESLint | No errors or warnings |
 | Unit tests for lead scoring and validation | 4 of 4 pass |
-| Home, audit, contact, thank-you and two service pages at 375, 768, 1280 and 1440px | No sideways scrolling, no console errors, one main heading each, every input labelled |
+| Home, audit, contact, thank-you and all three service pages at 375, 768, 1280 and 1440px | No sideways scrolling, no console errors, one main heading each, every input labelled |
+| Brand theme and content | Plus Jakarta Sans and 4px buttons throughout, no visible placeholders, every animated section appears |
 | Concept banner, noindex, Open Graph and Twitter tags | Present on every page checked |
-| Every link, including section links and all six service pages (24 links) | All work |
-| Full audit as a hot lead, 375 and 1280px | Shows the booking calendar area |
-| Full audit as a nurture lead, 375 and 1280px | Shows the newsletter path, and signing up works |
-| Full audit as a warm lead, 768px | Shows the email follow-up path |
-| Required fields, bad web address, Back button, Enter key, goal picked on the homepage | Work as expected |
+| Every link, including section links | All work. The three removed services return 404. |
+| Audit as a hot lead and a nurture lead, 375 and 1280px, and a warm lead, 768px | Each shows the right result |
+| Goal picked on the homepage | Fills in step 1 and starts on step 2 |
+| Back from step 7 to step 1 by click, tap, Enter, held Enter, Space and the browser's back button | One step at a time, with every answer kept |
+| Double clicks on Back and Next | Move one step only |
+| Reload, a link to a later step, starting again after the result | Opens on the first unanswered step. Answers are not kept after a reload. |
+| Required fields, bad web address, email and phone | Clear message beside each field |
+| Reduced motion setting | Sections do not move |
 | Contact form, footer newsletter, mobile menu | Work |
 | `/api/lead` without a webhook, with a test webhook, and with a failing webhook | Logs, forwards, and lets the visitor retry |
 | Invalid data sent straight to `/api/lead` | Rejected |
 | Analytics events | Fire in the right order with no names or emails. Checked with a stand-in for Google's script, not a real GA4 property. |
 | robots.txt, sitemap.xml, share image, favicon, 404 page | Served correctly |
 
-## Lighthouse (mobile, live site)
-
-| Page | Performance | Accessibility | Best practices | SEO | SEO without the crawl check |
-| --- | --- | --- | --- | --- | --- |
-| Homepage | 100 | 100 | 100 | 66 | 100 |
-| Audit | 97 | 100 | 100 | 63 | 100 |
-
-- **SEO is below 90 on purpose.** Lighthouse marks a page down when search engines are blocked, and this preview must block them. Every other SEO check passes, so the last column shows the score once that block is removed.
-- **Performance varies between runs.** On the local build the homepage scored 77 to 96 while the test computer was very busy. The scores above are one run each on the live site.
 
 ## Fixed during testing
 
-- The website question's format check was not accepted by current browsers, so bad addresses were only caught by the server.
-- The header button overlapped the brand name on phones.
+- Holding Enter on Back went back a step and then straight forward again.
+- The browser's back button left the audit and lost the answers.
+- A double click on Back skipped a step.
 
 ## Not tested
 

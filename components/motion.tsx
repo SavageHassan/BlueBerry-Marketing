@@ -1,12 +1,15 @@
 "use client";
 
-import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
+import { LazyMotion, MotionConfig } from "framer-motion";
 import * as m from "framer-motion/m";
+
+// Loaded after the page is usable, so animation code does not slow the first view.
+const features = () => import("./motion-features").then((x) => x.default);
 
 /** With reduced motion turned on, Framer skips the movement and only fades. */
 export function MotionProvider({ children }: { children: React.ReactNode }) {
   return (
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={features} strict>
       <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </LazyMotion>
   );

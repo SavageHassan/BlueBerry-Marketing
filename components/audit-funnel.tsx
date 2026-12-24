@@ -1,6 +1,7 @@
 "use client";
 
 import * as m from "framer-motion/m";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import AuditResult from "./audit-result";
 import { track } from "@/lib/analytics";
@@ -59,47 +60,84 @@ const STEPS: Step[] = [
 ];
 
 type Value = string | string[] | boolean;
+type Answers = Record<string, Value>;
+
+const isBlank = (f: Field, answers: Answers) =>
+  !f.optional && (f.kind === "many" ? !(answers[f.name] as string[]).length : !String(answers[f.name] ?? "").trim());
 
 export default function AuditFunnel({ goal }: { goal?: string }) {
-  // The homepage goal card answers step 1, so those visitors start on step 2.
-  const [step, setStep] = useState(goal ? 1 : 0);
-  const [answers, setAnswers] = useState<Record<string, Value>>({ channels: [], phone: "", consent: false, ...(goal && { goal }) });
+  const params = useSearchParams();
+  const [answers, setAnswers] = useState<Answers>({ channels: [], phone: "", consent: false, ...(goal && { goal }) });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sendError, setSendError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tier, setTier] = useState<Tier | null>(null);
-  const [moved, setMoved] = useState(false);
   const started = useRef(false);
+  const lastMove = useRef(-Infinity);
+  const enterBeganInTextarea = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // The step lives in the URL, so the browser's back and forward buttons move through the audit too.
+  // Visitors who picked a goal on the homepage have answered step 1 and start on step 2.
+  // After a reload the answers are gone, so never show a step past the first unanswered one.
+  const wanted = (Number(params.get("step")) || (goal ? 2 : 1)) - 1;
+  const firstOpen = STEPS.findIndex((x) => x.fields.some((f) => isBlank(f, answers)));
+  const last = STEPS.length - 1;
+  const step = Math.max(0, Math.min(wanted, firstOpen < 0 ? last : firstOpen, last));
   const s = STEPS[step];
-  const last = step === STEPS.length - 1;
+  const [firstStep] = useState(step);
+  const shownStep = useRef(step);
 
   // Move keyboard and screen reader users to each new step, but not on first load.
   useEffect(() => {
-    if (!moved) return;
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    lastMove.current = performance.now();
     const form = formRef.current;
     (form?.querySelector<HTMLElement>("[aria-invalid=true], input:checked") ?? form?.querySelector<HTMLElement>("input, textarea"))?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [step, moved]);
+  }, [step]);
+
+  /** Holding Enter on Back would otherwise go back, then act on the field that just received focus. */
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key !== "Enter") return;
+    if (!e.repeat) enterBeganInTextarea.current = e.target instanceof HTMLTextAreaElement;
+    else if (!enterBeganInTextarea.current) e.preventDefault();
+  }
+
+  /** True for the second half of a double click, which would otherwise act on the step that just appeared. */
+  const justMoved = () => performance.now() - lastMove.current < 250;
+
+  function urlFor(value: number | "done") {
+    const q = new URLSearchParams(params);
+    q.set("step", String(value));
+    return `/audit?${q}`;
+  }
+
+  function goTo(n: number, errs: Record<string, string> = {}) {
+    setErrors(errs);
+    setSendError("");
+    window.history.pushState({ auditMoves: (window.history.state?.auditMoves ?? 0) + 1 }, "", urlFor(n + 1));
+  }
+
+  function back() {
+    if (justMoved()) return;
+    lastMove.current = performance.now();
+    setErrors({});
+    setSendError("");
+    // Reuse the browser's history when the previous step is in it. It is not when the visitor started on step 2.
+    if (window.history.state?.auditMoves) window.history.back();
+    else window.history.replaceState(null, "", urlFor(step));
+  }
 
   function answer(name: string, v: Value) {
     setErrors((e) => ({ ...e, [name]: "" }));
     setAnswers((a) => ({ ...a, [name]: v }));
   }
 
-  function goTo(n: number, errs: Record<string, string> = {}) {
-    setErrors(errs);
-    setSendError("");
-    setMoved(true);
-    setStep(n);
-  }
-
   function problem(f: Field): string {
-    const v = answers[f.name] ?? "";
     if (f.kind === "consent") return "";
-    if (f.kind === "many") return (v as string[]).length ? "" : "Choose at least one option.";
-    if (!f.optional && !String(v).trim()) return f.kind === "one" ? "Choose one option." : "Please fill this in.";
+    if (isBlank(f, answers)) return { one: "Choose one option.", many: "Choose at least one option.", text: "Please fill this in.", long: "Please fill this in." }[f.kind];
     const input = formRef.current?.elements.namedItem(f.name);
     if (f.kind === "text" && input instanceof HTMLInputElement && !input.validity.valid) return f.invalid ?? "Please check this.";
     return "";
@@ -107,7 +145,7 @@ export default function AuditFunnel({ goal }: { goal?: string }) {
 
   async function next(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || justMoved()) return;
     const found = Object.fromEntries(s.fields.map((f) => [f.name, problem(f)]));
     const firstBad = s.fields.find((f) => found[f.name]);
     setErrors(found);
@@ -122,7 +160,7 @@ export default function AuditFunnel({ goal }: { goal?: string }) {
       track("audit_start");
       if (goal) track("audit_step_complete", { step: 1, step_name: STEPS[0].id });
     }
-    if (!last) {
+    if (step < last) {
       track("audit_step_complete", { step: step + 1, step_name: s.id });
       return goTo(step + 1);
     }
@@ -134,6 +172,8 @@ export default function AuditFunnel({ goal }: { goal?: string }) {
       track("audit_step_complete", { step: step + 1, step_name: s.id });
       track("audit_submit", { lead_tier: res.tier });
       setTier(res.tier);
+      // Fresh state object on purpose: Next.js ignores updates that carry its own state back.
+      window.history.replaceState({ auditMoves: window.history.state?.auditMoves }, "", urlFor("done"));
       return;
     }
     // If the server rejected an answer, take the visitor back to that step.
@@ -143,7 +183,7 @@ export default function AuditFunnel({ goal }: { goal?: string }) {
     else setSendError("We could not send your answers. They are still here, so please try again.");
   }
 
-  if (tier) return <AuditResult tier={tier} name={String(answers.name).trim()} email={String(answers.email).trim()} />;
+  if (tier && params.get("step") === "done") return <AuditResult tier={tier} name={String(answers.name).trim()} email={String(answers.email).trim()} />;
 
   return (
     <div className="mint-fade">
@@ -164,12 +204,12 @@ export default function AuditFunnel({ goal }: { goal?: string }) {
           <p className="text-sm font-medium tabular-nums text-teal">Step {step + 1} of {STEPS.length}</p>
         </div>
 
-        <form ref={formRef} onSubmit={next} noValidate className="mt-7 rounded-lg border border-line bg-white p-5 shadow-[0_24px_60px_-34px_rgb(18_36_40/0.4)] sm:p-9">
+        <form ref={formRef} onSubmit={next} onKeyDown={onKeyDown} noValidate className="mt-7 rounded-lg border border-line bg-white p-5 shadow-[0_24px_60px_-34px_rgb(18_36_40/0.4)] sm:p-9">
           <m.div
             key={s.id}
             role="group"
             aria-labelledby={s.title && "step-title"}
-            initial={moved ? { opacity: 0, x: 20 } : false}
+            initial={step !== firstStep ? { opacity: 0, x: 20 } : false}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.25, ease: "easeOut" }}
             className="grid gap-6"
@@ -185,14 +225,14 @@ export default function AuditFunnel({ goal }: { goal?: string }) {
           <div className="mt-7 flex items-center justify-between gap-4">
             <button
               type="button"
-              onClick={() => goTo(step - 1)}
+              onClick={back}
               disabled={step === 0 || busy}
               className="btn text-green ring-[1.5px] ring-inset ring-green hover:bg-mint disabled:invisible"
             >
               Back
             </button>
             <button disabled={busy} className="btn btn-green min-w-32">
-              {busy ? "Sending" : last ? "Get my audit" : "Next"}
+              {busy ? "Sending" : step === last ? "Get my audit" : "Next"}
             </button>
           </div>
         </form>
