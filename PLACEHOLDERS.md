@@ -23,6 +23,7 @@ Nothing on the site is marked as a placeholder. This is the list of what is miss
 | Ghostwriting and Video Production pages | Problem, process and FAQ copy was written for this concept around the client's original service descriptions |
 | Videos can be used in Facebook and Google ads | From the client's earlier site |
 | Outreach, profile work and scheduling | Mentioned as part of the services, not sold separately. Add entries in `lib/services.ts` to give them their own cards. |
-| Dashboard image | From aimarketinglabs.com. Its figures are sample data. |
+| Dashboard and product images | From aimarketinglabs.com. Their figures are sample data. |
+| "1,000+ lifelike avatars" and "50+ languages supported" | From aimarketinglabs.com |
 | Audit choices and scoring points | Set in `lib/audit-options.ts` |
 | Email and SMS consent wording | Needs review by the client's legal adviser |
