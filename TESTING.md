@@ -26,6 +26,18 @@ Tested 25 December 2026 in Chrome, on a local production build and on https://bl
 | robots.txt, sitemap.xml, share image, favicon, 404 page | Served correctly |
 
 
+## Lighthouse (mobile, live site)
+
+Middle score of three runs per page.
+
+| Page | Performance | Accessibility | Best practices | SEO | SEO without the crawl check |
+| --- | --- | --- | --- | --- | --- |
+| Homepage | 93 | 100 | 100 | 66 | 100 |
+| Audit | 99 | 100 | 100 | 63 | 100 |
+
+- **SEO is below 90 on purpose.** Lighthouse marks a page down when search engines are blocked, and this preview must block them. Every other SEO check passes.
+- **Performance runs ranged from 80 to 93 (homepage) and 94 to 100 (audit).** The test computer was busy. The 80 came from the homepage run where Lighthouse measured the computer at its slowest.
+
 ## Fixed during testing
 
 - Holding Enter on Back went back a step and then straight forward again.
