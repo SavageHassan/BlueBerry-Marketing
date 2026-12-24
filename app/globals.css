@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-funnel-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-funnel-display), var(--font-funnel-sans), sans-serif;
+}
+
+@theme {
+  /* From blueberrymarketing.co: blue and lime. From aimarketinglabs.com: ember and coal. */
+  --color-blue: #0445af;
+  --color-blue-deep: #03337f;
+  --color-lime: #e3ff75;
+  --color-ember: #f3681d;
+  --color-coal: #0a0400;
+  --color-ink: #0c1a38;
+  --color-slate: #465272;
+  --color-mist: #eef3fc;
+  --color-line: #cfdaf0;
+}
+
+@utility wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 76rem;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+@utility section {
+  padding-block: 4.5rem;
+  scroll-margin-top: 4.5rem;
+  @media (width >= 64rem) {
+    padding-block: 7rem;
+  }
+}
+
+@utility h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.875rem, 1.3rem + 2.2vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+@utility field {
+  width: 100%;
+  border: 1.5px solid #7787ad;
+  border-radius: 0.75rem;
+  background: white;
+  color: var(--color-ink);
+  padding: 0.8rem 1rem;
+  font-size: 1.0625rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: white;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Two rings, so focus shows on white, blue and near-black backgrounds alike. */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px white, 0 0 0 7px white;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    * {
+      transition: none !important;
+    }
+  }
+}
