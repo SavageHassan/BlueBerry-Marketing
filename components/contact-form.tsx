@@ -18,23 +18,23 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-5 rounded-lg border border-line bg-white p-6 shadow-[0_24px_60px_-34px_rgb(18_36_40/0.4)] sm:p-9">
+    <form onSubmit={submit} className="card grid gap-5 p-6 sm:p-10">
       <div>
-        <label htmlFor="c-name" className="mb-2 block font-semibold">Name</label>
+        <label htmlFor="c-name" className="mb-2 block text-lg font-bold tracking-tight">Name</label>
         <input id="c-name" name="name" required maxLength={120} autoComplete="name" className="field" />
       </div>
       <div>
-        <label htmlFor="c-email" className="mb-2 block font-semibold">Work email</label>
+        <label htmlFor="c-email" className="mb-2 block text-lg font-bold tracking-tight">Work email</label>
         <input id="c-email" name="email" type="email" required maxLength={254} autoComplete="email" className="field" />
       </div>
       <div>
-        <label htmlFor="c-message" className="mb-2 block font-semibold">Message</label>
+        <label htmlFor="c-message" className="mb-2 block text-lg font-bold tracking-tight">Message</label>
         <textarea id="c-message" name="message" required maxLength={3000} rows={6} className="field" />
       </div>
-      <p role="alert" className="font-semibold text-[#b3261e] empty:hidden">
+      <p role="alert" className="font-semibold text-error empty:hidden">
         {state === "error" && "Your message did not go through. Check your details and try again."}
       </p>
-      <button disabled={state === "busy"} className="btn btn-green justify-self-start">
+      <button disabled={state === "busy"} className="btn lift btn-green justify-self-start max-sm:w-full">
         {state === "busy" ? "Sending" : "Send message"}
       </button>
     </form>

@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-teal">
           Skip to content
         </a>
-        <p className="bg-teal px-4 py-1.5 text-center text-sm text-white">
+        <p className="bg-[#0c191c] px-4 py-1.5 text-center text-sm font-medium text-white">
           Concept preview prepared for {SITE_NAME}
         </p>
         <Header />

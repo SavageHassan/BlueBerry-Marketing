@@ -27,11 +27,11 @@ export default function NewsletterForm({ defaultEmail = "" }: { defaultEmail?: s
       </label>
       <div className="flex flex-col gap-3 sm:flex-row">
         <input id={id} name="email" type="email" required maxLength={254} autoComplete="email" defaultValue={defaultEmail} className="field" />
-        <button disabled={state === "busy"} className="btn btn-white">
+        <button disabled={state === "busy"} className="btn lift btn-mint">
           {state === "busy" ? "Sending" : "Subscribe"}
         </button>
       </div>
-      <p role="alert" className="mt-2">
+      <p role="alert" className="mt-2 min-h-7">
         {state === "error" && "That did not go through. Check the address and try again."}
       </p>
     </form>

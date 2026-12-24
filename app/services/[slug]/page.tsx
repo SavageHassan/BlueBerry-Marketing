@@ -4,9 +4,10 @@ import CtaLink from "@/components/cta-link";
 import Faq from "@/components/faq";
 import Icon from "@/components/icon";
 import { Reveal } from "@/components/motion";
+import PageHeader from "@/components/page-header";
 import Platform from "@/components/platform";
-import Shapes from "@/components/shapes";
-import Steps from "@/components/steps";
+import Process from "@/components/process";
+import StickyAudit from "@/components/sticky-audit";
 import { SERVICES } from "@/lib/services";
 import { pageMeta } from "@/lib/site";
 
@@ -28,48 +29,44 @@ export default async function ServicePage({ params }: Props) {
 
   return (
     <>
-      <section className="mint-fade relative isolate overflow-hidden">
-        <Shapes />
-        <div className="wrap py-14 lg:py-20">
-          <span className="grid size-16 place-items-center rounded-lg bg-green text-white">
-            <Icon name={service.icon} className="size-8" />
-          </span>
-          <h1 className="h1 mt-6 max-w-[16ch]">{service.name}</h1>
-          <p className="mt-5 max-w-[52ch] text-lg text-[#56605e] lg:text-xl lg:leading-relaxed">{service.summary}</p>
-          <CtaLink location={`service_hero_${slug}`} className="mt-8 text-lg" />
-        </div>
-      </section>
+      <PageHeader>
+        <Icon name={service.icon} className="size-12 animate-up text-mint-deep" />
+        <h1 className="display mt-6 max-w-[13ch] text-white">{service.name}</h1>
+        <p className="lede mt-6 max-w-[50ch] text-white/90">{service.summary}</p>
+        <CtaLink location={`service_hero_${slug}`} look="btn-mint" className="mt-8 text-lg max-sm:w-full" />
+      </PageHeader>
 
-      <section className="section wrap">
-        <Reveal className="grid gap-6 lg:grid-cols-2 lg:gap-16">
+      <section className="wrap pb-20 pt-6 lg:pb-28">
+        <Reveal className="grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-20">
           <h2 className="h2">{service.problemTitle}</h2>
-          <div className="grid content-start gap-4 text-lg">
+          <div className="lede grid content-start gap-5">
             {service.problem.map((p) => <p key={p}>{p}</p>)}
           </div>
         </Reveal>
       </section>
 
-      <section className="section mint-fade">
-        <Reveal className="wrap">
-          <h2 className="h2">What is included</h2>
-          <ul className="mt-8 grid gap-x-12 gap-y-7 md:grid-cols-2">
-            {service.included.map((i) => (
-              <li key={i.title} className="flex gap-4">
-                <Icon name="check" className="mt-0.5 size-6 text-green" />
-                <div>
-                  <h3 className="h3">{i.title}</h3>
-                  <p className="mt-1 max-w-[52ch]">{i.text}</p>
-                </div>
+      <section className="section bg-mint">
+        <div className="wrap grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16">
+          <Reveal><h2 className="h2 lg:sticky lg:top-28">What is included</h2></Reveal>
+          <ul className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
+            {service.included.map((i, n) => (
+              <li key={i.title} className="bg-white p-7 sm:p-8">
+                <Reveal delay={(n % 2) * 0.08}>
+                  <Icon name="check" className="size-6 text-bright" />
+                  <h3 className="h3 mt-4">{i.title}</h3>
+                  <p className="mt-2">{i.text}</p>
+                </Reveal>
               </li>
             ))}
           </ul>
-        </Reveal>
+        </div>
       </section>
 
-      <Steps title="How it works" steps={service.process} />
+      <Process title="How it works" steps={service.process} />
       <Platform text={service.platform} />
       <Faq items={service.faq} />
       <AuditBand location={`service_band_${slug}`} />
+      <StickyAudit />
     </>
   );
 }

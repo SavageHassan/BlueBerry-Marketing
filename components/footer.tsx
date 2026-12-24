@@ -3,7 +3,7 @@ import NewsletterForm from "./newsletter-form";
 import { NAV } from "@/lib/nav";
 import { AIML_URL, SITE_NAME } from "@/lib/site";
 
-const link = "inline-block py-1.5 text-white/85 underline-offset-4 transition-colors hover:text-white hover:underline";
+const link = "underline-grow my-1 inline-block py-1 text-white/85 transition-colors hover:text-white";
 
 export default function Footer() {
   return (
@@ -36,7 +36,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="wrap">
-        <p className="border-t border-white/20 py-6 text-sm text-white/85">© 2026 {SITE_NAME}</p>
+        <p className="border-t border-white/20 py-6 text-base text-white/85">© 2026 {SITE_NAME}</p>
       </div>
     </footer>
   );
