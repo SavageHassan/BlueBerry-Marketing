@@ -1,6 +1,6 @@
 # Testing
 
-Tested 24 and 25 December 2026 on a local production build, in Chrome.
+Tested 24 and 25 December 2026 in Chrome, on a local production build and then on https://blueberry-marketing-concept.vercel.app. The test-webhook checks were run locally only.
 
 ## Checked
 
@@ -21,15 +21,15 @@ Tested 24 and 25 December 2026 on a local production build, in Chrome.
 | Analytics events | Fire in the right order with no names or emails. Checked with a stand-in for Google's script, not a real GA4 property. |
 | robots.txt, sitemap.xml, share image, favicon, 404 page | Served correctly |
 
-## Lighthouse (mobile)
+## Lighthouse (mobile, live site)
 
 | Page | Performance | Accessibility | Best practices | SEO | SEO without the crawl check |
 | --- | --- | --- | --- | --- | --- |
-| Homepage | 93 | 100 | 100 | 66 | 100 |
-| Audit | 99 | 100 | 100 | 63 | 100 |
+| Homepage | 100 | 100 | 100 | 66 | 100 |
+| Audit | 97 | 100 | 100 | 63 | 100 |
 
 - **SEO is below 90 on purpose.** Lighthouse marks a page down when search engines are blocked, and this preview must block them. Every other SEO check passes, so the last column shows the score once that block is removed.
-- **Performance varied on the test computer.** While it was very busy, the homepage scored between 77 and 96 on the same build. The scores above are from a calmer run.
+- **Performance varies between runs.** On the local build the homepage scored 77 to 96 while the test computer was very busy. The scores above are one run each on the live site.
 
 ## Fixed during testing
 
